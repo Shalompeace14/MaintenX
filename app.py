@@ -1,442 +1,1316 @@
+import io
 import random
-from datetime import date, timedelta
+import sqlite3
+from datetime import date, datetime, timedelta
+from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
-import plotly.graph_objects as go
 import streamlit as st
 
-# ==========================================
-# MaintenX | Equipment Care & Reliability
-# ==========================================
-st.set_page_config(page_title="MaintenX | Asset Care", page_icon="⚙️", layout="wide")
 
-st.markdown("""
-<style>
-:root {
-    --ink: #12263a; --muted: #64788b; --brand: #176b87; --brand-dark: #12485f;
-    --mint: #27a886; --line: #dce6ec; --surface: #ffffff; --canvas: #f3f7fa;
-}
-.stApp { background: radial-gradient(ellipse at 8% 0%, #e0eff5 0, transparent 34%), var(--canvas); color: var(--ink); }
-[data-testid="stAppViewContainer"] { background: transparent; }
-[data-testid="stHeader"] { background: rgba(243,247,250,.84); }
-.block-container { max-width: 1500px; padding: 1.4rem 2rem 3rem; }
-h1,h2,h3,h4 { color: var(--ink); letter-spacing: -.035em; }
-.brand-row { display:flex; align-items:center; gap:.9rem; margin:.1rem 0 .15rem; }
-.brand-mark { display:grid; place-items:center; width:3rem; height:3rem; border-radius:15px; color:white; font-size:1.55rem; background:linear-gradient(145deg,#12485f,#2585a0); box-shadow:0 9px 22px #12485f35; transition:transform .2s ease, box-shadow .2s ease; }
-.brand-mark:hover { transform:translateY(-3px) rotate(-7deg); box-shadow:0 13px 26px #12485f45; }
-.brand-name { font-size:2rem; font-weight:800; letter-spacing:-.055em; color:var(--ink); line-height:1.05; }
-.brand-sub { color:var(--muted); font-size:.88rem; margin-top:.3rem; }
-.topline { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.85rem 1rem; margin:.9rem 0 1rem; border:1px solid var(--line); border-radius:16px; background:rgba(255,255,255,.82); box-shadow:0 6px 20px #173a5010; }
-.topline-label { color:var(--muted); font-size:.78rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
-.topline-date { color:var(--ink); font-weight:650; }
-div[role="radiogroup"][aria-label="MENU"] { display:flex; flex-wrap:wrap; gap:.42rem; padding:.5rem; border:1px solid var(--line); border-radius:15px; background:rgba(255,255,255,.82); box-shadow:0 6px 20px #173a500c; }
-div[role="radiogroup"][aria-label="MENU"] button[data-variant="pills"] { border:1px solid transparent !important; border-radius:10px; color:#465d70 !important; background:transparent !important; font-weight:650; transition:all .18s ease; }
-div[role="radiogroup"][aria-label="MENU"] button[data-variant="pills"]:hover { background:#e9f3f6 !important; color:var(--brand-dark) !important; transform:translateY(-1px); }
-div[role="radiogroup"][aria-label="MENU"] button[data-variant="pills"][data-selected="true"] { background:linear-gradient(135deg,var(--brand-dark),var(--brand)) !important; color:#fff !important; box-shadow:0 4px 11px #176b8735; }
-[data-testid="stMetric"] { min-height:118px; padding:1.05rem 1.15rem; border:1px solid var(--line); border-top:3px solid var(--brand); border-radius:15px; background:linear-gradient(145deg,#fff,#fbfdfe); box-shadow:0 6px 18px #18394d0b; transition:transform .2s ease, box-shadow .2s ease; }
-[data-testid="stMetric"]:hover { transform:translateY(-3px); box-shadow:0 12px 25px #18394d16; }
-[data-testid="stMetricLabel"], [data-testid="stMetricValue"] { color:var(--ink) !important; }
-[data-testid="stMetricDelta"] { color:var(--muted) !important; }
-@keyframes button-press {
-    0% { transform: scale(1); }
-    55% { transform: scale(.95); }
-    100% { transform: scale(1); }
-}
-.stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] > button { border-radius:10px; font-weight:650; transition:transform .16s ease, box-shadow .16s ease; }
-.stButton > button:hover, .stDownloadButton > button:hover, [data-testid="stFormSubmitButton"] > button:hover { transform:translateY(-2px); box-shadow:0 7px 17px #173a5020; }
-div[data-testid="stBaseButton-primary"] button { background:linear-gradient(135deg,var(--brand-dark),var(--brand)) !important; border-color:var(--brand) !important; color:white !important; }
-[data-testid="stTabs"] button[role="tab"] { color:var(--muted); font-weight:650; }
-[data-testid="stTabs"] button[role="tab"][aria-selected="true"] { color:var(--brand-dark); border-bottom-color:var(--brand); }
-[data-testid="stDataFrame"], [data-testid="stPlotlyChart"], [data-testid="stForm"] { border-radius:14px; }
-[data-testid="stProgress"] > div > div { background:linear-gradient(90deg,var(--brand),var(--mint)); }
-[data-testid="stAlert"] { border-radius:12px; }
-hr { border-color:var(--line); }
-.section-kicker { color:var(--brand); font-size:.76rem; font-weight:800; letter-spacing:.11em; text-transform:uppercase; margin-bottom:-.55rem; }
-.page-intro { color:var(--muted); margin-top:-.6rem; margin-bottom:1.2rem; }
-[data-testid="stExpander"] { border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.72); }
-@media (max-width: 720px) { .block-container { padding:1rem 1rem 2rem; } .brand-name { font-size:1.7rem; } .topline { align-items:flex-start; flex-direction:column; } }
-@media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; scroll-behavior:auto !important; } }
-</style>
-""", unsafe_allow_html=True)
+# ============================================================
+# MaintenX | Equipment Maintenance Monitoring System
+# ============================================================
 
-# ==========================================
-# Session data and shared helpers
-# ==========================================
-if "equipment" not in st.session_state:
-    st.session_state.equipment = []
-if "maintenance" not in st.session_state:
-    st.session_state.maintenance = []
+st.set_page_config(
+    page_title="MaintenX | Asset Care",
+    page_icon="⚙️",
+    layout="wide",
+)
 
-STATUS_OPTIONS = ["Operational", "Needs Repair", "Under Maintenance"]
-ICONS = {"Machine": "⚙️", "Mechanical Tool": "🔧", "Electrical Equipment": "⚡", "Vehicle": "🚜", "Other": "◇"}
-NAV_ICONS = {
-    "Dashboard": "▦", "Equipment Management": "⚙", "Maintenance Records": "🔧",
-    "Live Monitoring": "◉", "Engineering Tools": "∑", "Reports & Export": "▤", "About the Team": "ⓘ"
+# SQLite database path. Locally, this creates maintenx.db beside app.py.
+# For Streamlit Community Cloud, see the storage note below.
+DB_PATH = Path(__file__).with_name("maintenx.db")
+
+EQUIPMENT_STATUSES = [
+    "Operational",
+    "Needs Repair",
+    "Under Maintenance",
+]
+CATEGORIES = [
+    "Machine",
+    "Mechanical Tool",
+    "Electrical Equipment",
+    "Vehicle",
+    "Other",
+]
+MAINTENANCE_TYPES = ["Preventive", "Corrective", "Inspection"]
+RECORD_STATUSES = ["Completed", "In Progress", "Scheduled"]
+
+ICONS = {
+    "Machine": "⚙️",
+    "Mechanical Tool": "🔧",
+    "Electrical Equipment": "⚡",
+    "Vehicle": "🚜",
+    "Other": "◇",
 }
+
+NAVIGATION = [
+    "Dashboard",
+    "Equipment",
+    "Maintenance",
+    "Live Monitoring",
+    "Engineering Tools",
+    "Reports & Import",
+    "About",
+]
+
+
+# ============================================================
+# Visual styling
+# ============================================================
+
+st.markdown(
+    """
+    <style>
+    :root {
+        --ink: #1c2b3a;
+        --muted: #64748b;
+        --blue: #2563a6;
+        --blue-dark: #174675;
+        --line: #cbd5e1;
+        --canvas: #e8edf3;
+    }
+
+    .stApp {
+        background:
+            radial-gradient(ellipse at 8% 0%, #d7e5f3 0, transparent 38%),
+            var(--canvas);
+        color: var(--ink);
+    }
+
+    [data-testid="stAppViewContainer"] { background: transparent; }
+    [data-testid="stHeader"] { background: rgba(232, 237, 243, .88); }
+    .block-container { max-width: 1500px; padding-top: 1.5rem; }
+    h1, h2, h3 { color: var(--ink); letter-spacing: -.025em; }
+
+    [data-testid="stMetric"] {
+        border: 1px solid var(--line);
+        border-top: 3px solid var(--blue);
+        border-radius: 14px;
+        padding: 1rem;
+        background: rgba(255,255,255,.88);
+        transition: transform .18s ease, box-shadow .18s ease;
+    }
+    [data-testid="stMetric"]:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 24px #173a5020;
+    }
+
+    @keyframes button-press {
+        0% { transform: scale(1); }
+        55% { transform: scale(.95); }
+        100% { transform: scale(1); }
+    }
+
+    .stButton > button,
+    .stDownloadButton > button,
+    [data-testid="stFormSubmitButton"] > button {
+        border-radius: 10px;
+        font-weight: 650;
+        transition: transform .16s ease, box-shadow .16s ease;
+    }
+    .stButton > button:hover,
+    .stDownloadButton > button:hover,
+    [data-testid="stFormSubmitButton"] > button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 7px 17px #173a5020;
+    }
+    .stButton > button:active,
+    .stDownloadButton > button:active,
+    [data-testid="stFormSubmitButton"] > button:active {
+        animation: button-press .22s ease-out;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration: .01ms !important;
+            transition-duration: .01ms !important;
+        }
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+# ============================================================
+# Database setup and shared functions
+# ============================================================
+
+def get_connection():
+    """Open a SQLite connection and enable foreign-key checks."""
+    connection = sqlite3.connect(DB_PATH)
+    connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
+    return connection
+
+
+def initialize_database():
+    """Create the tables if they do not exist yet."""
+    with get_connection() as connection:
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS equipment (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                category TEXT NOT NULL,
+                location TEXT NOT NULL,
+                status TEXT NOT NULL,
+                last_maintenance TEXT NOT NULL,
+                next_maintenance TEXT NOT NULL
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS maintenance (
+                record_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                equipment_id INTEGER NOT NULL,
+                maintenance_date TEXT NOT NULL,
+                next_maintenance TEXT NOT NULL,
+                type TEXT NOT NULL,
+                description TEXT NOT NULL,
+                cost REAL NOT NULL CHECK(cost >= 0),
+                record_status TEXT NOT NULL,
+                status_after TEXT NOT NULL,
+                FOREIGN KEY(equipment_id) REFERENCES equipment(id)
+                    ON DELETE CASCADE
+            )
+            """
+        )
 
 
 def get_equipment():
-    return pd.DataFrame(st.session_state.equipment)
+    with get_connection() as connection:
+        return pd.read_sql_query(
+            "SELECT * FROM equipment ORDER BY id",
+            connection,
+        )
 
 
 def get_maintenance():
-    return pd.DataFrame(st.session_state.maintenance)
+    with get_connection() as connection:
+        return pd.read_sql_query(
+            """
+            SELECT m.record_id, m.equipment_id, e.name AS equipment,
+                   m.maintenance_date, m.next_maintenance, m.type,
+                   m.description, m.cost, m.record_status, m.status_after
+            FROM maintenance AS m
+            JOIN equipment AS e ON e.id = m.equipment_id
+            ORDER BY m.maintenance_date DESC, m.record_id DESC
+            """,
+            connection,
+        )
 
 
-def due_equipment(df):
-    if df.empty:
-        return df.copy()
-    return df[df["next_maintenance"] <= date.today().isoformat()].copy()
+def set_flash(message, kind="success"):
+    st.session_state["flash"] = {"message": message, "kind": kind}
 
 
-def total_expenses(df):
-    return 0.0 if df.empty else float(df["cost"].sum())
+def show_flash():
+    flash = st.session_state.pop("flash", None)
+    if not flash:
+        return
+
+    if flash["kind"] == "error":
+        st.error(flash["message"])
+    elif flash["kind"] == "warning":
+        st.warning(flash["message"])
+    else:
+        st.success(flash["message"])
+
+
+def is_valid_date(value):
+    """Return True if value is a valid ISO date in YYYY-MM-DD format."""
+    try:
+        date.fromisoformat(str(value))
+        return True
+    except (TypeError, ValueError):
+        return False
 
 
 def currency(amount):
-    return f"₱{amount:,.2f}"
+    return f"₱{float(amount):,.2f}"
 
 
-def next_id(items, key):
-    return max((item[key] for item in items), default=0) + 1
+def update_equipment_schedule(equipment_id, last_date, next_date, status):
+    """Apply a completed maintenance record's dates and condition to its asset."""
+    with get_connection() as connection:
+        connection.execute(
+            """
+            UPDATE equipment
+            SET last_maintenance = ?, next_maintenance = ?, status = ?
+            WHERE id = ?
+            """,
+            (last_date, next_date, status, equipment_id),
+        )
 
 
-def status_style(value):
-    return {
-        "Operational": "background-color:#e4f4ed;color:#216648",
-        "Needs Repair": "background-color:#fff0ee;color:#a23f36",
-        "Under Maintenance": "background-color:#eaf1f7;color:#365a78",
-    }.get(value, "")
+def add_equipment(name, category, location, status, last_date, next_date):
+    with get_connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO equipment
+                (name, category, location, status, last_maintenance, next_maintenance)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (name, category, location, status, last_date, next_date),
+        )
+
+
+def update_equipment(equipment_id, name, category, location, status, last_date, next_date):
+    with get_connection() as connection:
+        connection.execute(
+            """
+            UPDATE equipment
+            SET name = ?, category = ?, location = ?, status = ?,
+                last_maintenance = ?, next_maintenance = ?
+            WHERE id = ?
+            """,
+            (name, category, location, status, last_date, next_date, equipment_id),
+        )
+
+
+def delete_equipment(equipment_id):
+    """Delete an asset and its related maintenance records."""
+    with get_connection() as connection:
+        connection.execute("DELETE FROM equipment WHERE id = ?", (equipment_id,))
+
+
+def add_maintenance(
+    equipment_id,
+    maintenance_date,
+    next_date,
+    work_type,
+    description,
+    cost,
+    record_status,
+    status_after,
+):
+    with get_connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO maintenance
+                (equipment_id, maintenance_date, next_maintenance, type,
+                 description, cost, record_status, status_after)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                equipment_id,
+                maintenance_date,
+                next_date,
+                work_type,
+                description,
+                cost,
+                record_status,
+                status_after,
+            ),
+        )
+
+    # Only completed work changes the equipment's current maintenance details.
+    if record_status == "Completed":
+        update_equipment_schedule(
+            equipment_id, maintenance_date, next_date, status_after
+        )
+
+
+def update_maintenance(
+    record_id,
+    equipment_id,
+    maintenance_date,
+    next_date,
+    work_type,
+    description,
+    cost,
+    record_status,
+    status_after,
+):
+    with get_connection() as connection:
+        connection.execute(
+            """
+            UPDATE maintenance
+            SET equipment_id = ?, maintenance_date = ?, next_maintenance = ?,
+                type = ?, description = ?, cost = ?, record_status = ?,
+                status_after = ?
+            WHERE record_id = ?
+            """,
+            (
+                equipment_id,
+                maintenance_date,
+                next_date,
+                work_type,
+                description,
+                cost,
+                record_status,
+                status_after,
+                record_id,
+            ),
+        )
+
+    if record_status == "Completed":
+        update_equipment_schedule(
+            equipment_id, maintenance_date, next_date, status_after
+        )
+
+
+def delete_maintenance(record_id):
+    with get_connection() as connection:
+        connection.execute(
+            "DELETE FROM maintenance WHERE record_id = ?",
+            (record_id,),
+        )
 
 
 def load_sample_data():
+    """Add sample data only when the equipment table is empty."""
+    if not get_equipment().empty:
+        return False
+
     today = date.today()
     samples = [
-        ("CNC Lathe Machine", "Machine", "Machine Shop A", "Operational", -20, 10),
-        ("Hydraulic Press 50T", "Machine", "Fabrication Bay", "Needs Repair", -45, -3),
-        ("Air Compressor", "Machine", "Utility Room", "Operational", -10, 20),
-        ("Diesel Generator 100kVA", "Electrical Equipment", "Power House", "Under Maintenance", -30, 2),
-        ("Centrifugal Pump P-101", "Machine", "Pump Station", "Operational", -15, 15),
-        ("Forklift FL-02", "Vehicle", "Warehouse", "Operational", -60, -5),
-        ("Torque Wrench Set", "Mechanical Tool", "Tool Crib", "Operational", -5, 25),
-        ("Belt Conveyor Motor", "Electrical Equipment", "Assembly Line", "Needs Repair", -40, 0),
-    ]
-    st.session_state.equipment = [
-        {"id": i + 1, "name": name, "category": category, "location": location, "status": status,
-         "last_maintenance": (today + timedelta(days=last)).isoformat(),
-         "next_maintenance": (today + timedelta(days=next_due)).isoformat()}
-        for i, (name, category, location, status, last, next_due) in enumerate(samples)
-    ]
-    records = [
-        (1, 20, "Preventive", "Spindle lubrication, belt check", 3500.0),
-        (2, 45, "Corrective", "Hydraulic seal replacement", 12500.0),
-        (4, 30, "Inspection", "Fuel filter and coolant inspection", 2200.0),
-        (5, 15, "Preventive", "Bearing greasing, alignment check", 1800.0),
-        (6, 60, "Corrective", "Brake pad replacement", 6400.0),
-    ]
-    st.session_state.maintenance = [
-        {"record_id": i + 1, "equipment_id": eid, "equipment": samples[eid - 1][0],
-         "maintenance_date": (today - timedelta(days=age)).isoformat(),
-         "next_maintenance": (today + timedelta(days=30)).isoformat(), "type": kind,
-         "description": desc, "cost": cost, "status_after": "Operational"}
-        for i, (eid, age, kind, desc, cost) in enumerate(records)
+        ("CNC Lathe Machine", "Machine", "Machine Shop A", "Operational", 20, 10),
+        ("Hydraulic Press 50T", "Machine", "Fabrication Bay", "Needs Repair", 45, -3),
+        ("Air Compressor", "Machine", "Utility Room", "Operational", 10, 20),
+        ("Diesel Generator 100kVA", "Electrical Equipment", "Power House", "Under Maintenance", 30, 2),
+        ("Centrifugal Pump P-101", "Machine", "Pump Station", "Operational", 15, 15),
+        ("Forklift FL-02", "Vehicle", "Warehouse", "Operational", 60, -5),
+        ("Torque Wrench Set", "Mechanical Tool", "Tool Crib", "Operational", 5, 25),
+        ("Belt Conveyor Motor", "Electrical Equipment", "Assembly Line", "Needs Repair", 40, 0),
     ]
 
+    with get_connection() as connection:
+        ids = []
+        for name, category, location, status, last_age, next_days in samples:
+            cursor = connection.execute(
+                """
+                INSERT INTO equipment
+                    (name, category, location, status, last_maintenance, next_maintenance)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    name,
+                    category,
+                    location,
+                    status,
+                    (today - timedelta(days=last_age)).isoformat(),
+                    (today + timedelta(days=next_days)).isoformat(),
+                ),
+            )
+            ids.append(cursor.lastrowid)
 
-def gauge(title, value, max_value, unit, warn, danger):
-    color = "#24a47f" if value < warn else "#e2a72e" if value < danger else "#d95757"
-    fig = go.Figure(go.Indicator(
-        mode="gauge+number", value=value, title={"text": title, "font": {"size": 15}},
-        number={"suffix": unit, "valueformat": ".1f", "font": {"size": 25}},
-        gauge={"axis": {"range": [0, max_value], "tickcolor": "#718598"},
-               "bar": {"color": color}, "bgcolor": "#edf3f6", "bordercolor": "#d9e3e9",
-               "steps": [{"range": [0, max_value], "color": "#edf3f6"}]}
-    ))
-    fig.update_layout(height=230, margin=dict(l=18, r=18, t=55, b=8), paper_bgcolor="rgba(0,0,0,0)", font={"color": "#12263a"})
-    return fig
+        sample_records = [
+            (ids[0], 20, "Preventive", "Spindle lubrication, belt check", 3500.0),
+            (ids[1], 45, "Corrective", "Hydraulic seal replacement", 12500.0),
+            (ids[3], 30, "Inspection", "Fuel filter and coolant inspection", 2200.0),
+            (ids[4], 15, "Preventive", "Bearing greasing, alignment check", 1800.0),
+            (ids[5], 60, "Corrective", "Brake pad replacement", 6400.0),
+        ]
+        for equipment_id, age, work_type, description, cost in sample_records:
+            work_date = today - timedelta(days=age)
+            connection.execute(
+                """
+                INSERT INTO maintenance
+                    (equipment_id, maintenance_date, next_maintenance, type,
+                     description, cost, record_status, status_after)
+                VALUES (?, ?, ?, ?, ?, ?, 'Completed', 'Operational')
+                """,
+                (
+                    equipment_id,
+                    work_date.isoformat(),
+                    (today + timedelta(days=30)).isoformat(),
+                    work_type,
+                    description,
+                    cost,
+                ),
+            )
+    return True
 
 
-# ==========================================
-# App shell and navigation
-# ==========================================
-st.markdown("<div class='brand-row'><span class='brand-mark'>⚙</span><div><div class='brand-name'>MaintenX</div><div class='brand-sub'>Asset care, maintenance planning & reliability</div></div></div>", unsafe_allow_html=True)
-st.markdown(f"<div class='topline'><span class='topline-label'>Equipment operations</span><span class='topline-date'>📅 {date.today().strftime('%A, %B %d, %Y')}</span></div>", unsafe_allow_html=True)
-page = st.pills("MENU", list(NAV_ICONS), selection_mode="single", default="Dashboard",
-                format_func=lambda label: f"{NAV_ICONS[label]}  {label}", label_visibility="collapsed", required=True, width="stretch")
-st.divider()
-if "flash" in st.session_state:
-    st.toast(st.session_state.pop("flash"), icon="✅")
+def validate_equipment_row(row):
+    required = [
+        "name",
+        "category",
+        "location",
+        "status",
+        "last_maintenance",
+        "next_maintenance",
+    ]
+    for column in required:
+        if pd.isna(row.get(column)) or not str(row.get(column)).strip():
+            raise ValueError(f"Equipment CSV has a blank value in '{column}'.")
 
-# ==========================================
+    if str(row["category"]) not in CATEGORIES:
+        raise ValueError(f"Unknown equipment category: {row['category']}")
+    if str(row["status"]) not in EQUIPMENT_STATUSES:
+        raise ValueError(f"Unknown equipment status: {row['status']}")
+    if not is_valid_date(row["last_maintenance"]):
+        raise ValueError("Invalid last_maintenance date. Use YYYY-MM-DD.")
+    if not is_valid_date(row["next_maintenance"]):
+        raise ValueError("Invalid next_maintenance date. Use YYYY-MM-DD.")
+    if str(row["next_maintenance"]) < str(row["last_maintenance"]):
+        raise ValueError("Next maintenance date cannot precede last maintenance.")
+
+
+def import_equipment_csv(uploaded_file):
+    frame = pd.read_csv(uploaded_file)
+    required = {
+        "name",
+        "category",
+        "location",
+        "status",
+        "last_maintenance",
+        "next_maintenance",
+    }
+    missing = required - set(frame.columns)
+    if missing:
+        raise ValueError(
+            "Equipment CSV is missing columns: " + ", ".join(sorted(missing))
+        )
+
+    with get_connection() as connection:
+        for _, row in frame.iterrows():
+            validate_equipment_row(row)
+            equipment_id = row.get("id")
+
+            if pd.notna(equipment_id):
+                equipment_id = int(equipment_id)
+                exists = connection.execute(
+                    "SELECT id FROM equipment WHERE id = ?",
+                    (equipment_id,),
+                ).fetchone()
+                if exists:
+                    raise ValueError(
+                        f"Equipment ID {equipment_id} already exists. "
+                        "Remove duplicate IDs or import into an empty database."
+                    )
+                connection.execute(
+                    """
+                    INSERT INTO equipment
+                        (id, name, category, location, status,
+                         last_maintenance, next_maintenance)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        equipment_id,
+                        str(row["name"]).strip(),
+                        str(row["category"]),
+                        str(row["location"]).strip(),
+                        str(row["status"]),
+                        str(row["last_maintenance"]),
+                        str(row["next_maintenance"]),
+                    ),
+                )
+            else:
+                connection.execute(
+                    """
+                    INSERT INTO equipment
+                        (name, category, location, status,
+                         last_maintenance, next_maintenance)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        str(row["name"]).strip(),
+                        str(row["category"]),
+                        str(row["location"]).strip(),
+                        str(row["status"]),
+                        str(row["last_maintenance"]),
+                        str(row["next_maintenance"]),
+                    ),
+                )
+
+    return len(frame)
+
+
+def import_maintenance_csv(uploaded_file):
+    frame = pd.read_csv(uploaded_file)
+    required = {
+        "equipment_id",
+        "maintenance_date",
+        "next_maintenance",
+        "type",
+        "description",
+        "cost",
+        "record_status",
+        "status_after",
+    }
+    missing = required - set(frame.columns)
+    if missing:
+        raise ValueError(
+            "Maintenance CSV is missing columns: " + ", ".join(sorted(missing))
+        )
+
+    with get_connection() as connection:
+        for _, row in frame.iterrows():
+            for column in required:
+                if pd.isna(row.get(column)) or not str(row.get(column)).strip():
+                    raise ValueError(f"Blank value in maintenance column '{column}'.")
+
+            equipment_id = int(row["equipment_id"])
+            exists = connection.execute(
+                "SELECT id FROM equipment WHERE id = ?",
+                (equipment_id,),
+            ).fetchone()
+            if not exists:
+                raise ValueError(
+                    f"Maintenance record refers to missing equipment ID {equipment_id}. "
+                    "Import equipment first."
+                )
+
+            if str(row["type"]) not in MAINTENANCE_TYPES:
+                raise ValueError(f"Unknown maintenance type: {row['type']}")
+            if str(row["record_status"]) not in RECORD_STATUSES:
+                raise ValueError(f"Unknown maintenance status: {row['record_status']}")
+            if str(row["status_after"]) not in EQUIPMENT_STATUSES:
+                raise ValueError(f"Unknown equipment condition: {row['status_after']}")
+            if not is_valid_date(row["maintenance_date"]):
+                raise ValueError("Invalid maintenance_date. Use YYYY-MM-DD.")
+            if not is_valid_date(row["next_maintenance"]):
+                raise ValueError("Invalid next_maintenance. Use YYYY-MM-DD.")
+
+            cost = float(row["cost"])
+            if cost < 0:
+                raise ValueError("Maintenance cost cannot be negative.")
+
+            record_id = row.get("record_id")
+            if pd.notna(record_id):
+                record_id = int(record_id)
+                duplicate = connection.execute(
+                    "SELECT record_id FROM maintenance WHERE record_id = ?",
+                    (record_id,),
+                ).fetchone()
+                if duplicate:
+                    raise ValueError(
+                        f"Maintenance record ID {record_id} already exists."
+                    )
+                connection.execute(
+                    """
+                    INSERT INTO maintenance
+                        (record_id, equipment_id, maintenance_date,
+                         next_maintenance, type, description, cost,
+                         record_status, status_after)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        record_id,
+                        equipment_id,
+                        str(row["maintenance_date"]),
+                        str(row["next_maintenance"]),
+                        str(row["type"]),
+                        str(row["description"]).strip(),
+                        cost,
+                        str(row["record_status"]),
+                        str(row["status_after"]),
+                    ),
+                )
+            else:
+                connection.execute(
+                    """
+                    INSERT INTO maintenance
+                        (equipment_id, maintenance_date, next_maintenance,
+                         type, description, cost, record_status, status_after)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        equipment_id,
+                        str(row["maintenance_date"]),
+                        str(row["next_maintenance"]),
+                        str(row["type"]),
+                        str(row["description"]).strip(),
+                        cost,
+                        str(row["record_status"]),
+                        str(row["status_after"]),
+                    ),
+                )
+
+    return len(frame)
+
+
+# Create the database before showing pages.
+initialize_database()
+
+
+# ============================================================
+# Sidebar navigation and shared header
+# ============================================================
+
+with st.sidebar:
+    st.markdown("## ⚙️ MaintenX")
+    st.caption("Equipment care and reliability")
+    page = st.radio("Navigation", NAVIGATION, label_visibility="collapsed")
+    st.divider()
+    st.caption(f"Today: {date.today().strftime('%B %d, %Y')}")
+    st.caption("Local database: maintenx.db")
+
+st.title(page)
+show_flash()
+
+
+# ============================================================
 # Dashboard
-# ==========================================
+# ============================================================
+
 if page == "Dashboard":
-    st.markdown("<div class='section-kicker'>Overview</div>", unsafe_allow_html=True)
-    st.header("Operations dashboard")
-    st.markdown("<div class='page-intro'>A clear snapshot of asset health, service schedules, and maintenance spend.</div>", unsafe_allow_html=True)
-    equipment_df, maintenance_df = get_equipment(), get_maintenance()
+    st.caption("A snapshot of equipment health, maintenance schedules, and spending.")
+
+    equipment_df = get_equipment()
+    maintenance_df = get_maintenance()
+    today = date.today()
+    today_text = today.isoformat()
+
     if equipment_df.empty:
-        st.info("Your equipment workspace is ready. Load sample records to preview the dashboard, or register your assets in Equipment Management.")
-        if st.button("🧰  Load sample workspace", type="primary"):
-            load_sample_data()
-            st.session_state.flash = "Sample equipment and maintenance history loaded."
+        st.info("There are no assets yet. Add equipment or load sample data.")
+        if st.button("Load sample workspace", type="primary"):
+            if load_sample_data():
+                set_flash("Sample equipment and maintenance history added.")
+            else:
+                set_flash("The equipment table already contains records.", "warning")
             st.rerun()
     else:
-        total = len(equipment_df)
-        operational = int((equipment_df["status"] == "Operational").sum())
-        repair_count = int((equipment_df["status"] == "Needs Repair").sum())
-        due_count = len(due_equipment(equipment_df))
-        a, b, c, d = st.columns(4)
-        a.metric("Total assets", total, help="All registered equipment")
-        b.metric("Operational", operational, f"{operational / total:.0%} of fleet")
-        c.metric("Needs attention", repair_count, "Review" if repair_count else "All clear", delta_color="inverse")
-        d.metric("Maintenance due", due_count, "Action required" if due_count else "On schedule", delta_color="inverse")
+        total_count = len(equipment_df)
+        operational_count = int((equipment_df["status"] == "Operational").sum())
+        in_maintenance_count = int(
+            (equipment_df["status"] == "Under Maintenance").sum()
+        )
+        overdue_df = equipment_df[
+            equipment_df["next_maintenance"] < today_text
+        ].copy()
+
+        upcoming_limit = (today + timedelta(days=7)).isoformat()
+        upcoming_df = equipment_df[
+            (equipment_df["next_maintenance"] >= today_text)
+            & (equipment_df["next_maintenance"] <= upcoming_limit)
+        ].copy()
+
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Total equipment", total_count)
+        m2.metric("Operational", operational_count)
+        m3.metric("Under maintenance", in_maintenance_count)
+        m4.metric("Overdue maintenance", len(overdue_df))
+
         st.divider()
         left, right = st.columns(2)
-        with left:
-            st.subheader("Asset condition")
-            fig = px.pie(equipment_df, names="status", hole=.62, color="status", color_discrete_map={"Operational":"#27a886", "Needs Repair":"#d95757", "Under Maintenance":"#5682a2"})
-            fig.update_traces(textposition="inside", textinfo="percent")
-            fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font_color="#12263a", legend_title_text="", margin=dict(t=18,b=10,l=10,r=10))
-            st.plotly_chart(fig, width="stretch")
-        with right:
-            st.subheader("Maintenance spend by asset")
-            if maintenance_df.empty:
-                st.info("Add maintenance records to see cost trends.")
-            else:
-                costs = maintenance_df.groupby("equipment", as_index=False)["cost"].sum().sort_values("cost", ascending=True)
-                fig = px.bar(costs, x="cost", y="equipment", orientation="h", color_discrete_sequence=["#2585a0"])
-                fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font_color="#12263a", xaxis_title="Maintenance cost (₱)", yaxis_title="", margin=dict(l=8,r=12,t=16,b=10))
-                st.plotly_chart(fig, width="stretch")
-        st.subheader("Upcoming service health")
-        cols = st.columns(3)
-        for index, row in equipment_df.iterrows():
-            days = (date.fromisoformat(row["next_maintenance"]) - date.today()).days
-            progress = max(0, min(100, int(days / 30 * 100)))
-            with cols[index % 3].container(border=True):
-                st.markdown(f"**{ICONS.get(row['category'], '🧰')} {row['name']}**")
-                st.caption(f"{row['location']}  ·  {row['status']}")
-                st.progress(progress / 100, text="OVERDUE" if days < 0 else f"{days} days until service")
-        st.subheader("Maintenance alerts")
-        overdue = due_equipment(equipment_df)
-        if not overdue.empty:
-            st.warning(f"{len(overdue)} asset(s) have reached their scheduled service date.")
-            st.dataframe(overdue, width="stretch", hide_index=True)
-        else:
-            st.success("All service schedules are currently on track.")
-        st.metric("Lifetime maintenance spend", currency(total_expenses(maintenance_df)))
 
-# ==========================================
+        with left:
+            st.subheader("Equipment status")
+            status_counts = (
+                equipment_df["status"]
+                .value_counts()
+                .rename_axis("Status")
+                .reset_index(name="Equipment")
+            )
+            fig = px.pie(
+                status_counts,
+                names="Status",
+                values="Equipment",
+                hole=0.55,
+                color_discrete_sequence=["#2563a6", "#42a5a0", "#e0a33a"],
+            )
+            fig.update_layout(
+                paper_bgcolor="rgba(0,0,0,0)",
+                margin=dict(t=10, b=10, l=5, r=5),
+                legend_title_text="",
+            )
+            st.plotly_chart(fig, use_container_width=True)
+
+        with right:
+            st.subheader("Maintenance cost by asset")
+            if maintenance_df.empty:
+                st.info("Add maintenance records to view cost totals.")
+            else:
+                costs = (
+                    maintenance_df.groupby("equipment", as_index=False)["cost"]
+                    .sum()
+                    .sort_values("cost")
+                )
+                fig = px.bar(
+                    costs,
+                    x="cost",
+                    y="equipment",
+                    orientation="h",
+                    labels={"cost": "Cost (₱)", "equipment": "Equipment"},
+                    color_discrete_sequence=["#2563a6"],
+                )
+                fig.update_layout(
+                    paper_bgcolor="rgba(0,0,0,0)",
+                    plot_bgcolor="rgba(0,0,0,0)",
+                    margin=dict(t=10, b=10, l=5, r=5),
+                )
+                st.plotly_chart(fig, use_container_width=True)
+
+        st.subheader("Maintenance alerts")
+        if not overdue_df.empty:
+            st.error(f"{len(overdue_df)} equipment item(s) are overdue.")
+            st.dataframe(overdue_df, hide_index=True, use_container_width=True)
+        else:
+            st.success("No equipment is overdue.")
+
+        if not upcoming_df.empty:
+            st.warning(f"{len(upcoming_df)} item(s) are due within the next 7 days.")
+            st.dataframe(upcoming_df, hide_index=True, use_container_width=True)
+        else:
+            st.success("No maintenance is due in the next 7 days.")
+
+        st.subheader("Recent maintenance activity")
+        if maintenance_df.empty:
+            st.info("No maintenance activity has been recorded yet.")
+        else:
+            st.dataframe(
+                maintenance_df.head(10),
+                hide_index=True,
+                use_container_width=True,
+            )
+
+        total_spend = (
+            float(maintenance_df["cost"].sum())
+            if not maintenance_df.empty
+            else 0.0
+        )
+        st.metric("Total maintenance spend", currency(total_spend))
+
+
+# ============================================================
 # Equipment management
-# ==========================================
-elif page == "Equipment Management":
-    st.markdown("<div class='section-kicker'>Asset register</div>", unsafe_allow_html=True)
-    st.header("Equipment management")
-    st.markdown("<div class='page-intro'>Register assets, keep condition data current, and manage your equipment list.</div>", unsafe_allow_html=True)
-    register_tab, list_tab = st.tabs(["＋  Register equipment", "▤  Equipment register"])
-    with register_tab:
-        with st.form("equipment_form", border=True):
-            st.subheader("Add an asset")
-            c1, c2 = st.columns(2)
-            name = c1.text_input("Equipment name", placeholder="e.g. CNC Lathe Machine")
-            category = c2.selectbox("Category", list(ICONS.keys()))
-            location = c1.text_input("Location", placeholder="e.g. Machine Shop A")
-            status = c2.selectbox("Current condition", STATUS_OPTIONS)
-            last_date = c1.date_input("Last maintenance", value=date.today())
-            next_date = c2.date_input("Next scheduled maintenance", value=date.today() + timedelta(days=30))
-            save = st.form_submit_button("Register equipment", type="primary", width="stretch")
-            if save:
-                if not name.strip():
-                    st.error("Please enter an equipment name.")
-                elif not location.strip():
-                    st.error("Please enter an equipment location.")
-                elif next_date < last_date:
-                    st.error("Next maintenance cannot be earlier than the last maintenance date.")
+# ============================================================
+
+elif page == "Equipment":
+    st.caption("Register, search, update, and remove equipment.")
+    equipment_df = get_equipment()
+
+    add_tab, edit_tab, delete_tab, list_tab = st.tabs(
+        ["Add equipment", "Edit equipment", "Delete equipment", "Equipment list"]
+    )
+
+    with add_tab:
+        with st.form("add_equipment_form"):
+            name = st.text_input("Equipment name")
+            category = st.selectbox("Category", CATEGORIES)
+            location = st.text_input("Location")
+            status = st.selectbox("Status", EQUIPMENT_STATUSES)
+            last_date = st.date_input("Last maintenance", value=date.today())
+            next_date = st.date_input(
+                "Next scheduled maintenance",
+                value=date.today() + timedelta(days=30),
+            )
+            submitted = st.form_submit_button("Register equipment", type="primary")
+
+        if submitted:
+            if not name.strip() or not location.strip():
+                st.error("Equipment name and location cannot be blank.")
+            elif next_date < last_date:
+                st.error("Next maintenance cannot be earlier than last maintenance.")
+            else:
+                add_equipment(
+                    name.strip(),
+                    category,
+                    location.strip(),
+                    status,
+                    last_date.isoformat(),
+                    next_date.isoformat(),
+                )
+                set_flash("Equipment registered.")
+                st.rerun()
+
+    with edit_tab:
+        equipment_df = get_equipment()
+        if equipment_df.empty:
+            st.info("Add equipment before editing.")
+        else:
+            selected_id = st.selectbox(
+                "Choose equipment to edit",
+                equipment_df["id"].tolist(),
+                format_func=lambda value: (
+                    f"ID {value} — "
+                    f"{equipment_df.loc[equipment_df['id'] == value, 'name'].iloc[0]}"
+                ),
+                key="equipment_to_edit",
+            )
+            current = equipment_df.loc[equipment_df["id"] == selected_id].iloc[0]
+
+            with st.form(f"edit_equipment_{selected_id}"):
+                edit_name = st.text_input("Equipment name", value=current["name"])
+                edit_category = st.selectbox(
+                    "Category",
+                    CATEGORIES,
+                    index=CATEGORIES.index(current["category"])
+                    if current["category"] in CATEGORIES else 0,
+                )
+                edit_location = st.text_input("Location", value=current["location"])
+                edit_status = st.selectbox(
+                    "Status",
+                    EQUIPMENT_STATUSES,
+                    index=EQUIPMENT_STATUSES.index(current["status"])
+                    if current["status"] in EQUIPMENT_STATUSES else 0,
+                )
+                edit_last = st.date_input(
+                    "Last maintenance",
+                    value=date.fromisoformat(current["last_maintenance"]),
+                )
+                edit_next = st.date_input(
+                    "Next scheduled maintenance",
+                    value=date.fromisoformat(current["next_maintenance"]),
+                )
+                save_edit = st.form_submit_button("Save equipment changes")
+
+            if save_edit:
+                if not edit_name.strip() or not edit_location.strip():
+                    st.error("Equipment name and location cannot be blank.")
+                elif edit_next < edit_last:
+                    st.error("Next maintenance cannot be earlier than last maintenance.")
                 else:
-                    st.session_state.equipment.append({"id": next_id(st.session_state.equipment, "id"), "name": name.strip(), "category": category, "location": location.strip(), "status": status, "last_maintenance": last_date.isoformat(), "next_maintenance": next_date.isoformat()})
-                    st.session_state.flash = "Equipment registered successfully."
+                    update_equipment(
+                        selected_id,
+                        edit_name.strip(),
+                        edit_category,
+                        edit_location.strip(),
+                        edit_status,
+                        edit_last.isoformat(),
+                        edit_next.isoformat(),
+                    )
+                    set_flash("Equipment updated.")
                     st.rerun()
+
+    with delete_tab:
+        equipment_df = get_equipment()
+        if equipment_df.empty:
+            st.info("There is no equipment to delete.")
+        else:
+            delete_id = st.selectbox(
+                "Choose equipment to delete",
+                equipment_df["id"].tolist(),
+                format_func=lambda value: (
+                    f"ID {value} — "
+                    f"{equipment_df.loc[equipment_df['id'] == value, 'name'].iloc[0]}"
+                ),
+                key="equipment_to_delete",
+            )
+            st.warning(
+                "Deleting equipment permanently deletes its related maintenance records."
+            )
+            confirm = st.checkbox(
+                "I understand and want to permanently delete this equipment.",
+                key="confirm_equipment_delete",
+            )
+            if st.button("Delete equipment", disabled=not confirm, type="secondary"):
+                delete_equipment(delete_id)
+                set_flash("Equipment and its related records were deleted.")
+                st.rerun()
+
     with list_tab:
         equipment_df = get_equipment()
         if equipment_df.empty:
-            st.info("No equipment registered yet. Add your first asset using the Register equipment tab.")
+            st.info("No equipment has been registered.")
         else:
-            search_col, filter_col = st.columns([1.2, 1])
-            search = search_col.text_input("Search by equipment name", placeholder="Type to filter…")
-            filters = filter_col.multiselect("Condition", STATUS_OPTIONS, default=STATUS_OPTIONS)
-            filtered = equipment_df[equipment_df["name"].str.contains(search, case=False, na=False, regex=False) & equipment_df["status"].isin(filters)]
-            st.dataframe(filtered.style.map(status_style, subset=["status"]), width="stretch", hide_index=True)
-            st.caption(f"Showing {len(filtered)} of {len(equipment_df)} assets")
-            with st.expander("🔧  Update asset condition"):
-                ids = equipment_df["id"].tolist()
-                selected = st.selectbox("Asset", ids, format_func=lambda value: equipment_df.loc[equipment_df["id"] == value, "name"].iloc[0], key="update_asset")
-                new_status = st.selectbox("New condition", STATUS_OPTIONS, key="new_equipment_status")
-                if st.button("Save condition"):
-                    for asset in st.session_state.equipment:
-                        if asset["id"] == selected:
-                            asset["status"] = new_status
-                            break
-                    st.session_state.flash = "Equipment condition updated."
-                    st.rerun()
-            with st.expander("🗑️  Remove an asset"):
-                selected_delete = st.selectbox("Asset to remove", ids, format_func=lambda value: equipment_df.loc[equipment_df["id"] == value, "name"].iloc[0], key="delete_asset")
-                confirm = st.checkbox("I understand that this action also removes its maintenance records.")
-                if st.button("Delete asset", type="secondary", disabled=not confirm):
-                    st.session_state.equipment = [asset for asset in st.session_state.equipment if asset["id"] != selected_delete]
-                    st.session_state.maintenance = [row for row in st.session_state.maintenance if row["equipment_id"] != selected_delete]
-                    st.session_state.flash = "Asset and related records deleted."
-                    st.rerun()
+            search = st.text_input("Search by equipment name or ID")
+            category_options = ["All"] + sorted(equipment_df["category"].unique())
+            location_options = ["All"] + sorted(equipment_df["location"].unique())
+            c1, c2, c3 = st.columns(3)
+            category_filter = c1.selectbox("Category filter", category_options)
+            location_filter = c2.selectbox("Location filter", location_options)
+            status_filter = c3.multiselect(
+                "Status filter",
+                EQUIPMENT_STATUSES,
+                default=EQUIPMENT_STATUSES,
+            )
 
-# ==========================================
+            filtered = equipment_df.copy()
+            if search.strip():
+                search_text = search.strip().lower()
+                filtered = filtered[
+                    filtered["name"].str.lower().str.contains(search_text, regex=False)
+                    | filtered["id"].astype(str).str.contains(search_text, regex=False)
+                ]
+            if category_filter != "All":
+                filtered = filtered[filtered["category"] == category_filter]
+            if location_filter != "All":
+                filtered = filtered[filtered["location"] == location_filter]
+            filtered = filtered[filtered["status"].isin(status_filter)]
+
+            st.dataframe(filtered, hide_index=True, use_container_width=True)
+            st.caption(f"Showing {len(filtered)} of {len(equipment_df)} equipment items.")
+
+
+# ============================================================
 # Maintenance records
-# ==========================================
-elif page == "Maintenance Records":
-    st.markdown("<div class='section-kicker'>Service history</div>", unsafe_allow_html=True)
-    st.header("Maintenance records")
-    st.markdown("<div class='page-intro'>Capture completed work and keep each asset’s service schedule up to date.</div>", unsafe_allow_html=True)
+# ============================================================
+
+elif page == "Maintenance":
+    st.caption("Log service activity and manage maintenance history.")
     equipment_df = get_equipment()
+    records_df = get_maintenance()
+
     if equipment_df.empty:
-        st.warning("Register equipment or load the sample workspace before creating maintenance records.")
+        st.warning("Register equipment before adding maintenance records.")
     else:
-        with st.form("maintenance_form", border=True):
-            st.subheader("Log maintenance activity")
-            ids = equipment_df["id"].tolist()
-            c1, c2 = st.columns(2)
-            selected_id = c1.selectbox("Equipment", ids, format_func=lambda value: equipment_df.loc[equipment_df["id"] == value, "name"].iloc[0])
-            maintenance_date = c2.date_input("Work date", value=date.today())
-            maintenance_type = c1.selectbox("Work type", ["Preventive", "Corrective", "Inspection"])
-            next_date = c2.date_input("Next scheduled maintenance", value=date.today() + timedelta(days=30))
-            description = st.text_area("Work performed", placeholder="Describe the inspection, repair, or service performed…")
-            c1, c2 = st.columns(2)
-            cost = c1.number_input("Total cost (₱)", min_value=0.0, value=0.0, step=100.0)
-            condition = c2.selectbox("Condition after maintenance", STATUS_OPTIONS)
-            save = st.form_submit_button("Save maintenance record", type="primary", width="stretch")
-            if save:
+        add_tab, edit_tab, delete_tab, history_tab = st.tabs(
+            ["Add record", "Edit record", "Delete record", "History"]
+        )
+
+        equipment_ids = equipment_df["id"].tolist()
+
+        with add_tab:
+            with st.form("add_maintenance_form"):
+                equipment_id = st.selectbox(
+                    "Equipment",
+                    equipment_ids,
+                    format_func=lambda value: (
+                        f"ID {value} — "
+                        f"{equipment_df.loc[equipment_df['id'] == value, 'name'].iloc[0]}"
+                    ),
+                )
+                work_date = st.date_input("Maintenance date", value=date.today())
+                next_date = st.date_input(
+                    "Next maintenance date",
+                    value=date.today() + timedelta(days=30),
+                )
+                work_type = st.selectbox("Maintenance type", MAINTENANCE_TYPES)
+                description = st.text_area("Description of work")
+                cost = st.number_input("Cost (₱)", min_value=0.0, step=100.0)
+                record_status = st.selectbox("Record status", RECORD_STATUSES)
+                status_after = st.selectbox(
+                    "Equipment condition after work",
+                    EQUIPMENT_STATUSES,
+                )
+                submitted = st.form_submit_button("Save maintenance record", type="primary")
+
+            if submitted:
                 if not description.strip():
-                    st.error("Please provide a description of the work performed.")
-                elif next_date < maintenance_date:
-                    st.error("The next service date cannot be earlier than the maintenance date.")
+                    st.error("Description cannot be blank.")
+                elif next_date < work_date:
+                    st.error("Next maintenance cannot be earlier than the work date.")
+                elif cost < 0:
+                    st.error("Cost cannot be negative.")
                 else:
-                    equipment_name = equipment_df.loc[equipment_df["id"] == selected_id, "name"].iloc[0]
-                    st.session_state.maintenance.append({"record_id": next_id(st.session_state.maintenance, "record_id"), "equipment_id": selected_id, "equipment": equipment_name, "maintenance_date": maintenance_date.isoformat(), "next_maintenance": next_date.isoformat(), "type": maintenance_type, "description": description.strip(), "cost": cost, "status_after": condition})
-                    for asset in st.session_state.equipment:
-                        if asset["id"] == selected_id:
-                            asset["last_maintenance"] = maintenance_date.isoformat()
-                            asset["next_maintenance"] = next_date.isoformat()
-                            asset["status"] = condition
-                            break
-                    st.session_state.flash = "Maintenance record saved and asset schedule updated."
+                    add_maintenance(
+                        equipment_id,
+                        work_date.isoformat(),
+                        next_date.isoformat(),
+                        work_type,
+                        description.strip(),
+                        cost,
+                        record_status,
+                        status_after,
+                    )
+                    set_flash("Maintenance record saved.")
                     st.rerun()
-    st.divider()
-    st.subheader("Maintenance history")
-    records = get_maintenance()
-    if records.empty:
-        st.info("No maintenance history is available yet.")
-    else:
-        st.dataframe(records.sort_values("maintenance_date", ascending=False), width="stretch", hide_index=True)
-        st.caption(f"{len(records)} service record(s) · Total spend: {currency(total_expenses(records))}")
 
-# ==========================================
-# Live monitoring
-# ==========================================
-elif page == "Live Monitoring":
-    st.markdown("<div class='section-kicker'>Sensor overview</div>", unsafe_allow_html=True)
-    st.header("Live equipment monitoring")
-    st.markdown("<div class='page-intro'>Simulated sensor readings refresh automatically every two seconds. Values are for demonstration only.</div>", unsafe_allow_html=True)
-    equipment_df = get_equipment()
-    if equipment_df.empty:
-        st.warning("Load sample equipment from the Dashboard or register an asset to begin monitoring.")
-    else:
-        machine = st.selectbox("Monitored asset", equipment_df["name"], label_visibility="collapsed")
-        st.caption(f"Selected asset: **{machine}**  ·  🟢 Monitoring active")
-        @st.fragment(run_every=2)
-        def live_panel():
-            temperature, pressure = random.uniform(55, 110), random.uniform(2, 9)
-            vibration, rpm = random.uniform(.5, 8), random.uniform(900, 1800)
-            columns = st.columns(4)
-            readings = [("Temperature", temperature, 130, " °C", 85, 100), ("Pressure", pressure, 12, " bar", 7, 9), ("Vibration", vibration, 10, " mm/s", 4.5, 7), ("Speed", rpm, 2200, " RPM", 1700, 2000)]
-            for col, reading in zip(columns, readings):
-                col.plotly_chart(gauge(*reading), width="stretch", key=f"gauge_{reading[0]}")
-            if temperature > 100 or vibration > 7:
-                st.error(f"🚨 Critical reading for {machine}. Stop equipment and inspect immediately.")
-            elif temperature > 85 or vibration > 4.5:
-                st.warning(f"⚠️ Elevated readings detected for {machine}. Schedule an inspection.")
+        with edit_tab:
+            records_df = get_maintenance()
+            if records_df.empty:
+                st.info("There are no records to edit.")
             else:
-                st.success(f"✅ {machine} readings are within the normal operating range.")
-        live_panel()
+                record_id = st.selectbox(
+                    "Choose record to edit",
+                    records_df["record_id"].tolist(),
+                    format_func=lambda value: (
+                        f"Record {value} — "
+                        f"{records_df.loc[records_df['record_id'] == value, 'equipment'].iloc[0]}"
+                    ),
+                    key="maintenance_to_edit",
+                )
+                current = records_df.loc[
+                    records_df["record_id"] == record_id
+                ].iloc[0]
 
-# ==========================================
-# Engineering tools
-# ==========================================
+                with st.form(f"edit_maintenance_{record_id}"):
+                    edit_equipment_id = st.selectbox(
+                        "Equipment",
+                        equipment_ids,
+                        index=equipment_ids.index(int(current["equipment_id"])),
+                        format_func=lambda value: (
+                            f"ID {value} — "
+                            f"{equipment_df.loc[equipment_df['id'] == value, 'name'].iloc[0]}"
+                        ),
+                    )
+                    edit_work_date = st.date_input(
+                        "Maintenance date",
+                        value=date.fromisoformat(current["maintenance_date"]),
+                    )
+                    edit_next_date = st.date_input(
+                        "Next maintenance date",
+                        value=date.fromisoformat(current["next_maintenance"]),
+                    )
+                    edit_type = st.selectbox(
+                        "Maintenance type",
+                        MAINTENANCE_TYPES,
+                        index=MAINTENANCE_TYPES.index(current["type"])
+                        if current["type"] in MAINTENANCE_TYPES else 0,
+                    )
+                    edit_description = st.text_area(
+                        "Description of work",
+                        value=current["description"],
+                    )
+                    edit_cost = st.number_input(
+                        "Cost (₱)",
+                        min_value=0.0,
+                        value=float(current["cost"]),
+                        step=100.0,
+                    )
+                    edit_record_status = st.selectbox(
+                        "Record status",
+                        RECORD_STATUSES,
+                        index=RECORD_STATUSES.index(current["record_status"])
+                        if current["record_status"] in RECORD_STATUSES else 0,
+                    )
+                    edit_status_after = st.selectbox(
+                        "Equipment condition after work",
+                        EQUIPMENT_STATUSES,
+                        index=EQUIPMENT_STATUSES.index(current["status_after"])
+                        if current["status_after"] in EQUIPMENT_STATUSES else 0,
+                    )
+                    save_record = st.form_submit_button("Save record changes")
+
+                if save_record:
+                    if not edit_description.strip():
+                        st.error("Description cannot be blank.")
+                    elif edit_next_date < edit_work_date:
+                        st.error("Next maintenance cannot be earlier than the work date.")
+                    elif edit_cost < 0:
+                        st.error("Cost cannot be negative.")
+                    else:
+                        update_maintenance(
+                            record_id,
+                            edit_equipment_id,
+                            edit_work_date.isoformat(),
+                            edit_next_date.isoformat(),
+                            edit_type,
+                            edit_description.strip(),
+                            edit_cost,
+                            edit_record_status,
+                            edit_status_after,
+                        )
+                        set_flash("Maintenance record updated.")
+                        st.rerun()
+
+        with delete_tab:
+            records_df = get_maintenance()
+            if records_df.empty:
+                st.info("There are no records to delete.")
+            else:
+                record_id = st.selectbox(
+                    "Choose record to delete",
+                    records_df["record_id"].tolist(),
+                    format_func=lambda value: (
+                        f"Record {value} — "
+                        f"{records_df.loc[records_df['record_id'] == value, 'equipment'].iloc[0]}"
+                    ),
+                    key="maintenance_to_delete",
+                )
+                confirm = st.checkbox(
+                    "I understand and want to permanently delete this record.",
+                    key="confirm_maintenance_delete",
+                )
+                if st.button(
+                    "Delete maintenance record",
+                    disabled=not confirm,
+                    type="secondary",
+                ):
+                    delete_maintenance(record_id)
+                    set_flash(
+                        "Maintenance record deleted. The equipment schedule remains as last saved."
+                    )
+                    st.rerun()
+
+        with history_tab:
+            records_df = get_maintenance()
+            if records_df.empty:
+                st.info("No maintenance records have been logged.")
+            else:
+                st.dataframe(
+                    records_df,
+                    hide_index=True,
+                    use_container_width=True,
+                )
+                st.metric("Total recorded cost", currency(records_df["cost"].sum()))
+
+
+# ============================================================
+# Simulated live monitoring
+# ============================================================
+
+elif page == "Live Monitoring":
+    st.caption("Demonstration readings only; these are not connected to real sensors.")
+    equipment_df = get_equipment()
+
+    if equipment_df.empty:
+        st.info("Add equipment before opening the monitoring view.")
+    else:
+        selected_name = st.selectbox("Monitored equipment", equipment_df["name"].tolist())
+        temperature = random.uniform(55, 110)
+        pressure = random.uniform(2, 9)
+        vibration = random.uniform(0.5, 8)
+        speed = random.uniform(900, 1800)
+
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Temperature", f"{temperature:.1f} °C")
+        c2.metric("Pressure", f"{pressure:.1f} bar")
+        c3.metric("Vibration", f"{vibration:.1f} mm/s")
+        c4.metric("Speed", f"{speed:.0f} RPM")
+
+        readings = pd.DataFrame(
+            {
+                "Sensor": ["Temperature", "Pressure", "Vibration", "Speed"],
+                "Reading": [temperature, pressure, vibration, speed],
+            }
+        )
+        fig = px.bar(
+            readings,
+            x="Sensor",
+            y="Reading",
+            color="Sensor",
+            title=f"Simulated readings for {selected_name}",
+        )
+        st.plotly_chart(fig, use_container_width=True)
+
+        if temperature > 100 or vibration > 7:
+            st.error("Critical simulated reading. Inspect the equipment.")
+        elif temperature > 85 or vibration > 4.5:
+            st.warning("Elevated simulated reading. Consider scheduling an inspection.")
+        else:
+            st.success("Simulated readings are within the example operating range.")
+
+
+# ============================================================
+# Engineering calculators
+# ============================================================
+
 elif page == "Engineering Tools":
-    st.markdown("<div class='section-kicker'>Reliability calculations</div>", unsafe_allow_html=True)
-    st.header("Engineering tools")
-    st.markdown("<div class='page-intro'>Quick planning calculators for reliability, availability, and maintenance cost.</div>", unsafe_allow_html=True)
-    reliability_tab, cost_tab = st.tabs(["MTBF & availability", "Maintenance cost"])
+    st.caption("Simple planning calculations for reliability and maintenance costs.")
+
+    reliability_tab, cost_tab = st.tabs(["MTBF and availability", "Cost estimate"])
+
     with reliability_tab:
         c1, c2, c3 = st.columns(3)
         hours = c1.number_input("Operating hours", min_value=1.0, value=1000.0)
         failures = c2.number_input("Number of failures", min_value=1, value=4)
-        repair = c3.number_input("Average repair time (hours)", min_value=.1, value=6.0)
+        repair_hours = c3.number_input(
+            "Average repair time (hours)",
+            min_value=0.1,
+            value=6.0,
+        )
+
         mtbf = hours / failures
-        availability = mtbf / (mtbf + repair)
-        x, y = st.columns(2)
-        x.metric("Mean time between failures", f"{mtbf:,.1f} h")
-        y.metric("Estimated availability", f"{availability:.1%}")
+        availability = mtbf / (mtbf + repair_hours)
+        a, b = st.columns(2)
+        a.metric("Mean time between failures", f"{mtbf:,.1f} hours")
+        b.metric("Estimated availability", f"{availability:.1%}")
         st.caption("Availability estimate = MTBF ÷ (MTBF + average repair time).")
+
     with cost_tab:
         c1, c2, c3 = st.columns(3)
         labor_hours = c1.number_input("Labor hours", min_value=0.0, value=4.0)
-        rate = c2.number_input("Labor rate (₱/hour)", min_value=0.0, value=250.0)
-        parts = c3.number_input("Parts cost (₱)", min_value=0.0, value=1500.0)
-        st.metric("Estimated total maintenance cost", currency(labor_hours * rate + parts))
+        hourly_rate = c2.number_input("Labor rate (₱/hour)", min_value=0.0, value=250.0)
+        parts_cost = c3.number_input("Parts cost (₱)", min_value=0.0, value=1500.0)
+        st.metric(
+            "Estimated maintenance cost",
+            currency(labor_hours * hourly_rate + parts_cost),
+        )
 
-# ==========================================
-# Reports and export
-# ==========================================
-elif page == "Reports & Export":
-    st.markdown("<div class='section-kicker'>Data & reporting</div>", unsafe_allow_html=True)
-    st.header("Reports and exports")
-    st.markdown("<div class='page-intro'>Review your current records and export clean CSV files for further analysis.</div>", unsafe_allow_html=True)
-    equipment_df, maintenance_df = get_equipment(), get_maintenance()
-    e1, e2, e3 = st.columns(3)
-    e1.metric("Registered assets", len(equipment_df))
-    e2.metric("Maintenance records", len(maintenance_df))
-    e3.metric("Total maintenance spend", currency(total_expenses(maintenance_df)))
-    tab_assets, tab_history = st.tabs(["Equipment", "Maintenance history"])
-    with tab_assets:
+
+# ============================================================
+# Reports, import, and export
+# ============================================================
+
+elif page == "Reports & Import":
+    st.caption("Review the records, import CSV files, and download backups.")
+    equipment_df = get_equipment()
+    maintenance_df = get_maintenance()
+
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Equipment", len(equipment_df))
+    c2.metric("Maintenance records", len(maintenance_df))
+    c3.metric(
+        "Maintenance spend",
+        currency(maintenance_df["cost"].sum() if not maintenance_df.empty else 0),
+    )
+
+    equipment_tab, maintenance_tab, import_tab = st.tabs(
+        ["Equipment CSV", "Maintenance CSV", "Import CSV"]
+    )
+
+    with equipment_tab:
         if equipment_df.empty:
-            st.info("There are no equipment records to export.")
+            st.info("No equipment records to export.")
         else:
-            st.dataframe(equipment_df, width="stretch", hide_index=True)
-            st.download_button("⬇  Download equipment CSV", equipment_df.to_csv(index=False).encode("utf-8"), "maintenx_equipment.csv", "text/csv")
-    with tab_history:
-        if maintenance_df.empty:
-            st.info("There are no maintenance records to export.")
-        else:
-            st.dataframe(maintenance_df, width="stretch", hide_index=True)
-            st.download_button("⬇  Download maintenance CSV", maintenance_df.to_csv(index=False).encode("utf-8"), "maintenx_maintenance.csv", "text/csv")
+            st.dataframe(equipment_df, hide_index=True, use_container_width=True)
+            st.download_button(
+                "Download equipment CSV",
+                equipment_df.to_csv(index=False).encode("utf-8"),
+                file_name="maintenx_equipment.csv",
+                mime="text/csv",
+            )
 
-# ==========================================
-# About
-# ==========================================
-elif page == "About the Team":
-    st.markdown("<div class='section-kicker'>About the project</div>", unsafe_allow_html=True)
-    st.header("MaintenX")
-    st.markdown("<div class='page-intro'>Equipment Maintenance Monitoring and Management System</div>", unsafe_allow_html=True)
-    st.write("MaintenX helps teams monitor equipment condition, plan maintenance schedules, record repair activities, and track maintenance expenses in one clear workspace.")
+    with maintenance_tab:
+        if maintenance_df.empty:
+            st.info("No maintenance records to export.")
+        else:
+            st.dataframe(maintenance_df, hide_index=True, use_container_width=True)
+            st.download_button(
+                "Download maintenance CSV",
+                maintenance_df.to_csv(index=False).encode("utf-8"),
+                file_name="maintenx_maintenance.csv",
+                mime="text/csv",
+            )
+
+    with import_tab:
+        st.markdown(
+            """
+            Import equipment first if you are also importing maintenance history.
+            Maintenance rows must reference existing equipment IDs.
+            If provided, IDs are preserved and duplicate IDs are rejected.
+            """
+        )
+
+        equipment_file = st.file_uploader(
+            "Choose equipment CSV",
+            type=["csv"],
+            key="equipment_csv_upload",
+        )
+        if st.button("Import equipment CSV") and equipment_file is not None:
+            try:
+                count = import_equipment_csv(equipment_file)
+                set_flash(f"Imported {count} equipment record(s).")
+                st.rerun()
+            except Exception as error:
+                st.error(f"Could not import equipment CSV: {error}")
+
+        maintenance_file = st.file_uploader(
+            "Choose maintenance CSV",
+            type=["csv"],
+            key="maintenance_csv_upload",
+        )
+        if st.button("Import maintenance CSV") and maintenance_file is not None:
+            try:
+                count = import_maintenance_csv(maintenance_file)
+                set_flash(f"Imported {count} maintenance record(s).")
+                st.rerun()
+            except Exception as error:
+                st.error(f"Could not import maintenance CSV: {error}")
+
+
+# ============================================================
+# About MaintenX
+# ============================================================
+
+elif page == "About":
+    st.subheader("Equipment Maintenance Monitoring and Management System")
+    st.write(
+        "MaintenX helps a team keep an equipment register, plan service dates, "
+        "record completed work, identify overdue assets, and review maintenance costs."
+    )
+
     st.divider()
     left, right = st.columns(2)
+
     with left:
-        st.subheader("Project information")
+        st.markdown("### Project information")
         st.write("**Course:** BES 212 – Computer Fundamentals and Programming")
         st.write("**Project:** Python and Streamlit Engineering Mini-System")
-        st.write("**System:** MaintenX")
+        st.write("**Storage:** SQLite database")
+
     with right:
-        st.subheader("Development team")
+        st.markdown("### Development team")
         st.write("Menchy M. Tumboy")
         st.write("Marv Thomas Shalom B. Cuarenta")
         st.write("Friz Ivan P. Estoria")
-    st.divider()
-    st.caption("MaintenX · Built with Python and Streamlit")
