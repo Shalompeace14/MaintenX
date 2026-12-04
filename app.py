@@ -38,6 +38,11 @@ div[role="radiogroup"][aria-label="MENU"] button[data-variant="pills"][data-sele
 [data-testid="stMetric"]:hover { transform:translateY(-3px); box-shadow:0 12px 25px #18394d16; }
 [data-testid="stMetricLabel"], [data-testid="stMetricValue"] { color:var(--ink) !important; }
 [data-testid="stMetricDelta"] { color:var(--muted) !important; }
+@keyframes button-press {
+    0% { transform: scale(1); }
+    55% { transform: scale(.95); }
+    100% { transform: scale(1); }
+}
 .stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] > button { border-radius:10px; font-weight:650; transition:transform .16s ease, box-shadow .16s ease; }
 .stButton > button:hover, .stDownloadButton > button:hover, [data-testid="stFormSubmitButton"] > button:hover { transform:translateY(-2px); box-shadow:0 7px 17px #173a5020; }
 div[data-testid="stBaseButton-primary"] button { background:linear-gradient(135deg,var(--brand-dark),var(--brand)) !important; border-color:var(--brand) !important; color:white !important; }
@@ -432,6 +437,6 @@ elif page == "About the Team":
         st.subheader("Development team")
         st.write("Menchy M. Tumboy")
         st.write("Marv Thomas Shalom B. Cuarenta")
-        st.write("Fric Ivan P. Estoria")
+        st.write("Friz Ivan P. Estoria")
     st.divider()
     st.caption("MaintenX · Built with Python and Streamlit")
