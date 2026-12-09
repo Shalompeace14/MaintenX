@@ -42,7 +42,66 @@ input,textarea,[data-baseweb="select"]>div{background-color:#18223a!important;co
 .mx-brand{font-size:1.25rem;font-weight:800;letter-spacing:.03em;color:#fff}.mx-brand span{color:#8e98ff}
 .mx-hero{padding:1.35rem 1.55rem;margin:.25rem 0 1.25rem;border:1px solid #334466;border-radius:16px;background:linear-gradient(110deg,#202c4a,#17213a 75%)}
 .mx-hero h2{color:#fff;margin:0 0 .35rem;font-size:1.65rem}.mx-hero p{margin:0;color:#aab8d2}
-</style>
+/* Smooth page entrance */
+.block-container{
+    animation: mx-enter .45s cubic-bezier(.2,.7,.2,1) both;
+}
+
+@keyframes mx-enter{
+    from{opacity:0;transform:translateY(8px)}
+    to{opacity:1;transform:translateY(0)}
+}
+
+/* Button hover and press feedback */
+.stButton>button,
+.stDownloadButton>button,
+[data-testid="stFormSubmitButton"]>button{
+    transition:transform .16s ease, box-shadow .2s ease, background-color .2s ease;
+}
+
+.stButton>button:hover,
+.stDownloadButton>button:hover,
+[data-testid="stFormSubmitButton"]>button:hover{
+    transform:translateY(-2px);
+    box-shadow:0 6px 18px rgba(102,117,255,.22);
+}
+
+.stButton>button:active,
+.stDownloadButton>button:active,
+[data-testid="stFormSubmitButton"]>button:active{
+    transform:translateY(1px) scale(.98);
+}
+
+/* Navigation and tab hover feedback */
+[data-testid="stSidebar"] [role="radiogroup"] label,
+button[data-baseweb="tab"]{
+    transition:color .18s ease, background-color .18s ease, transform .18s ease;
+}
+
+[data-testid="stSidebar"] [role="radiogroup"] label:hover,
+button[data-baseweb="tab"]:hover{
+    transform:translateX(2px);
+}
+
+/* Input focus feedback */
+input, textarea, [data-baseweb="select"]>div{
+    transition:border-color .2s ease, box-shadow .2s ease;
+}
+
+input:focus, textarea:focus{
+    border-color:var(--blue)!important;
+    box-shadow:0 0 0 2px rgba(102,117,255,.2);
+}
+
+/* Respect visitors who prefer reduced motion */
+@media (prefers-reduced-motion: reduce){
+    *, *::before, *::after{
+        animation-duration:.01ms!important;
+        animation-iteration-count:1!important;
+        scroll-behavior:auto!important;
+        transition-duration:.01ms!important;
+    }
+}</style>
 """, unsafe_allow_html=True)
 
 
