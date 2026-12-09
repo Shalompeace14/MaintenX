@@ -89,7 +89,7 @@ input, textarea, [data-baseweb="select"]>div{
 }
 
 input:focus, textarea:focus{
-    border-color:var(--blue)!important;
+    border-color:#6675ff!important;
     box-shadow:0 0 0 2px rgba(102,117,255,.2);
 }
 
@@ -99,9 +99,7 @@ input:focus, textarea:focus{
         animation-duration:.01ms!important;
         animation-iteration-count:1!important;
         scroll-behavior:auto!important;
-        transition-duration:.01ms!important;
-    }
-}</style>
+transition-duration:.01ms!important;}} </style>
 """, unsafe_allow_html=True)
 
 
