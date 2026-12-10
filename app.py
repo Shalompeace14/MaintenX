@@ -100,21 +100,76 @@ h1, h2, h3,
     transition:color .18s ease, transform .18s ease, text-shadow .18s ease;
 }
 
-h1:hover, h2:hover, h3:hover,
-.stMarkdown p:hover,
-[data-testid="stCaptionContainer"]:hover{
-    color:#c3c9ff;
-    transform:translateY(-1px);
-    text-shadow:0 0 12px rgba(102,117,255,.18);
+/* MaintenX — typing/reveal effect for app text */
+.mx-typed,
+h1, h2, h3,
+p,
+[data-testid="stCaptionContainer"],
+[data-testid="stAlert"],
+[data-testid="stMetricLabel"],
+[data-testid="stMetricValue"],
+label,
+button,
+.stMarkdown,
+[data-testid="stDataFrame"] {
+    animation: mx-type-reveal 0.55s steps(18, end) both;
 }
 
-/* Respect visitors who prefer reduced motion */
-@media (prefers-reduced-motion: reduce){
-    *, *::before, *::after{
-        animation-duration:.01ms!important;
-        animation-iteration-count:1!important;
-        scroll-behavior:auto!important;
-transition-duration:.01ms!important;}} </style>
+@keyframes mx-type-reveal {
+    0% {
+        opacity: 0;
+        clip-path: inset(0 100% 0 0);
+        transform: translateY(3px);
+    }
+    100% {
+        opacity: 1;
+        clip-path: inset(0 0 0 0);
+        transform: translateY(0);
+    }
+}
+
+/* Make text return smoothly after hover */
+h1, h2, h3,
+p,
+[data-testid="stCaptionContainer"],
+[data-testid="stAlert"],
+label,
+button {
+    transition:
+        color 180ms ease,
+        opacity 180ms ease,
+        text-shadow 180ms ease,
+        transform 180ms ease;
+}
+
+h1:hover,
+h2:hover,
+h3:hover,
+p:hover,
+[data-testid="stCaptionContainer"]:hover,
+[data-testid="stAlert"]:hover {
+    color: #c3c9ff;
+    text-shadow: 0 0 12px rgba(102, 117, 255, 0.18);
+    transform: translateY(-1px);
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+    .mx-typed,
+    h1, h2, h3,
+    p,
+    [data-testid="stCaptionContainer"],
+    [data-testid="stAlert"],
+    [data-testid="stMetricLabel"],
+    [data-testid="stMetricValue"],
+    label,
+    button,
+    .stMarkdown,
+    [data-testid="stDataFrame"] {
+        animation: none;
+        clip-path: none;
+    }
+} </style>
 """, unsafe_allow_html=True)
 
 
