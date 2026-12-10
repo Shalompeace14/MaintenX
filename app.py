@@ -40,7 +40,7 @@ p,[data-testid="stCaptionContainer"]{color:var(--muted)}
 .stButton>button[kind="primary"],[data-testid="stFormSubmitButton"]>button[kind="primary"]{background:var(--blue);border-color:var(--blue);color:white}
 input,textarea,[data-baseweb="select"]>div{background-color:#18223a!important;color:#f5f7ff!important;border-color:#3a4868!important}
 /* FIX: MaintenX logo and title visibility */
-. [data-testid="stSidebar"] .stMarkdown {
+ [data-testid="stSidebar"] .stMarkdown {
     animation: none !important;
     clip-path: none !important;
     overflow: visible !important;
