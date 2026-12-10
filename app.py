@@ -39,7 +39,16 @@ p,[data-testid="stCaptionContainer"]{color:var(--muted)}
 .stButton>button,.stDownloadButton>button,[data-testid="stFormSubmitButton"]>button{background:#252f4c;color:#f5f7ff;border:1px solid #394767;border-radius:9px;font-weight:650}
 .stButton>button[kind="primary"],[data-testid="stFormSubmitButton"]>button[kind="primary"]{background:var(--blue);border-color:var(--blue);color:white}
 input,textarea,[data-baseweb="select"]>div{background-color:#18223a!important;color:#f5f7ff!important;border-color:#3a4868!important}
-.mx-brand{font-size:1.25rem;font-weight:800;letter-spacing:.03em;color:#fff}.mx-brand span{color:#8e98ff}
+.mx-brand {
+    width: 100%;
+    box-sizing: border-box;
+    overflow: visible;
+    white-space: nowrap;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #fff;
+}.mx-brand span{color:#8e98ff}
 .mx-hero{padding:1.35rem 1.55rem;margin:.25rem 0 1.25rem;border:1px solid #334466;border-radius:16px;background:linear-gradient(110deg,#202c4a,#17213a 75%)}
 .mx-hero h2{color:#fff;margin:0 0 .35rem;font-size:1.65rem}.mx-hero p{margin:0;color:#aab8d2}
 /* Smooth page entrance */
