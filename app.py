@@ -93,6 +93,21 @@ input:focus, textarea:focus{
     box-shadow:0 0 0 2px rgba(102,117,255,.2);
 }
 
+/* Add text hover feedback here */
+h1, h2, h3,
+.stMarkdown p,
+[data-testid="stCaptionContainer"]{
+    transition:color .18s ease, transform .18s ease, text-shadow .18s ease;
+}
+
+h1:hover, h2:hover, h3:hover,
+.stMarkdown p:hover,
+[data-testid="stCaptionContainer"]:hover{
+    color:#c3c9ff;
+    transform:translateY(-1px);
+    text-shadow:0 0 12px rgba(102,117,255,.18);
+}
+
 /* Respect visitors who prefer reduced motion */
 @media (prefers-reduced-motion: reduce){
     *, *::before, *::after{
