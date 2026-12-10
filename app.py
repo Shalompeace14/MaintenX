@@ -39,15 +39,39 @@ p,[data-testid="stCaptionContainer"]{color:var(--muted)}
 .stButton>button,.stDownloadButton>button,[data-testid="stFormSubmitButton"]>button{background:#252f4c;color:#f5f7ff;border:1px solid #394767;border-radius:9px;font-weight:650}
 .stButton>button[kind="primary"],[data-testid="stFormSubmitButton"]>button[kind="primary"]{background:var(--blue);border-color:var(--blue);color:white}
 input,textarea,[data-baseweb="select"]>div{background-color:#18223a!important;color:#f5f7ff!important;border-color:#3a4868!important}
+./* FIX: MaintenX logo and title visibility */
 .mx-brand {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
+
+    padding: 12px 5px;
     box-sizing: border-box;
-    overflow: visible;
-    white-space: nowrap;
-    font-size: 20px;
+
+    font-size: clamp(18px, 2vw, 23px);
     font-weight: 800;
     letter-spacing: 1px;
-    color: #fff;
+
+    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
+}
+
+/* Prevent sidebar content from clipping */
+[data-testid="stSidebar"] {
+    min-width: 280px;
+}
+
+/* Make the branding area responsive */
+[data-testid="stSidebar"] .mx-brand {
+    width: 100%;
+    overflow: visible;
+    white-space: nowrap;
 }.mx-brand span{color:#8e98ff}
 .mx-hero{padding:1.35rem 1.55rem;margin:.25rem 0 1.25rem;border:1px solid #334466;border-radius:16px;background:linear-gradient(110deg,#202c4a,#17213a 75%)}
 .mx-hero h2{color:#fff;margin:0 0 .35rem;font-size:1.65rem}.mx-hero p{margin:0;color:#aab8d2}
