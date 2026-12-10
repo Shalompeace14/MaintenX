@@ -41,6 +41,56 @@ st.markdown("""
 
 [data-testid="stAppViewContainer"],[data-testid="stHeader"]{background:transparent}
 .block-container{max-width:1600px;padding-top:1.6rem;padding-bottom:3rem;animation:mx-enter .45s cubic-bezier(.2,.7,.2,1) both}
+* Page and section entrance animations */
+@keyframes mx-enter {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.block-container {
+    animation: mx-enter .5s cubic-bezier(.2,.7,.2,1) both;
+}
+
+/* Animate the content when opening a tab */
+[role="tabpanel"],
+[data-baseweb="tab-panel"] {
+    animation: mx-enter .35s ease-out both;
+}
+
+/* Gentle hover feedback for dashboard cards and alerts */
+[data-testid="stMetric"],
+[data-testid="stAlert"] {
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+[data-testid="stMetric"]:hover,
+[data-testid="stAlert"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, .18);
+}
+
+/* Smooth button and tab interaction */
+.stButton > button,
+.stDownloadButton > button,
+[data-testid="stFormSubmitButton"] > button,
+button[data-baseweb="tab"] {
+    transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+
+.stButton > button:active,
+.stDownloadButton > button:active,
+[data-testid="stFormSubmitButton"] > button:active,
+button[data-baseweb="tab"]:active {
+    transform: scale(.98);
+}
+
+/* Respect reduced-motion settings */
+@media (prefers-reduced-motion: reduce) {
+    .block-container,
+    [role="tabpanel"],
+    [data-baseweb="tab-panel"] {
+        animation: none !important;
+    }
 [data-testid="stSidebar"]{background:#151e35;border-right:1px solid var(--line)}
 [data-testid="stSidebar"] *{color:var(--text)}
 h1,h2,h3{color:var(--text);letter-spacing:-.025em}
