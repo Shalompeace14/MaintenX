@@ -41,11 +41,37 @@ input,textarea,[data-baseweb="select"]>div{background-color:#18223a!important;co
 .mx-brand span{color:#8e98ff}
 .mx-hero{padding:1.35rem 1.55rem;margin:.25rem 0 1.25rem;border:1px solid #334466;border-radius:16px;background:linear-gradient(110deg,#202c4a,#17213a 75%)}
 .mx-hero h2{color:#fff;margin:0 0 .35rem;font-size:1.65rem}.mx-hero p{margin:0;color:#aab8d2}
-[data-testid="stAlert"]{border-radius:12px;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
-[data-testid="stAlert"]:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(102,117,255,.22)}
-[data-testid="stAlert"]:active{transform:scale(.98);filter:brightness(1.1)}
-[data-testid="stSidebar"] [role="radiogroup"] label{transition:color .18s ease,background-color .18s ease,transform .18s ease}
-[data-testid="stSidebar"] [role="radiogroup"] label:hover{transform:translateX(2px)}
+/* Blue alert bubbles with touch/press feedback */
+[data-testid="stAlert"] {
+    background: rgba(45, 98, 255, .18) !important;
+    border: 1px solid #3978ff !important;
+    border-radius: 12px;
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+}
+
+[data-testid="stAlert"]:hover {
+    background: rgba(45, 98, 255, .28) !important;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(57, 120, 255, .25);
+}
+
+[data-testid="stAlert"]:active {
+    background: rgba(45, 98, 255, .42) !important;
+    transform: scale(.98);
+}
+
+/* Text turns blue while pressed */
+h1:active, h2:active, h3:active, p:active,
+label:active, [data-testid="stCaptionContainer"]:active {
+    color: #70a7ff !important;
+    text-shadow: 0 0 12px rgba(57, 120, 255, .45);
+    transform: scale(.98);
+}
+
+/* More noticeable app entrance */
+.block-container {
+    animation: mx-enter .7s ease-out both;
+}
 @keyframes mx-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.block-container,[data-testid="stAlert"]{animation:none!important;transition:none!important}}
 </style>
