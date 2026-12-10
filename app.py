@@ -24,7 +24,21 @@ st.session_state.setdefault("last_import_digest", None)
 st.markdown("""
 <style>
 :root{--bg:#0b1020;--panel:#1b2540;--line:#303d5c;--text:#f4f7ff;--muted:#aab7cf;--blue:#6675ff}
-.stApp{background:radial-gradient(ellipse at 70% -10%,#1b2b50 0,transparent 38%),var(--bg);color:var(--text)}
+/* Animated background */
+.stApp {
+    background:
+        radial-gradient(ellipse at 15% 15%, rgba(52, 83, 150, .28), transparent 38%),
+        radial-gradient(ellipse at 85% 75%, rgba(77, 54, 140, .22), transparent 42%),
+        #0b1020;
+    background-size: 140% 140%;
+    animation: mx-live-background 18s ease-in-out infinite alternate;
+    color: var(--text);
+}
+
+@keyframes mx-live-background {
+    from { background-position: 0% 0%; }
+    to   { background-position: 100% 100%; }}
+
 [data-testid="stAppViewContainer"],[data-testid="stHeader"]{background:transparent}
 .block-container{max-width:1600px;padding-top:1.6rem;padding-bottom:3rem;animation:mx-enter .45s cubic-bezier(.2,.7,.2,1) both}
 [data-testid="stSidebar"]{background:#151e35;border-right:1px solid var(--line)}
@@ -41,39 +55,43 @@ input,textarea,[data-baseweb="select"]>div{background-color:#18223a!important;co
 .mx-brand span{color:#8e98ff}
 .mx-hero{padding:1.35rem 1.55rem;margin:.25rem 0 1.25rem;border:1px solid #334466;border-radius:16px;background:linear-gradient(110deg,#202c4a,#17213a 75%)}
 .mx-hero h2{color:#fff;margin:0 0 .35rem;font-size:1.65rem}.mx-hero p{margin:0;color:#aab8d2}
-/* Blue alert bubbles with touch/press feedback */
+/* Alert bubbles: no blue outline */
 [data-testid="stAlert"] {
-    background: rgba(45, 98, 255, .18) !important;
-    border: 1px solid #3978ff !important;
+    border: 1px solid rgba(170, 183, 207, .22) !important;
     border-radius: 12px;
-    transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+    transition: transform .2s ease, box-shadow .2s ease;
 }
 
-[data-testid="stAlert"]:hover {
-    background: rgba(45, 98, 255, .28) !important;
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(57, 120, 255, .25);
-}
-
+[data-testid="stAlert"]:hover,
 [data-testid="stAlert"]:active {
-    background: rgba(45, 98, 255, .42) !important;
-    transform: scale(.98);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, .22);
 }
 
-/* Text turns blue while pressed */
-h1:active, h2:active, h3:active, p:active,
-label:active, [data-testid="stCaptionContainer"]:active {
-    color: #70a7ff !important;
-    text-shadow: 0 0 12px rgba(57, 120, 255, .45);
-    transform: scale(.98);
+/* Text gently floats when pointed at or touched */
+h1, h2, h3, p, label,
+[data-testid="stCaptionContainer"] {
+    transition: transform .2s ease, color .2s ease, text-shadow .2s ease;
 }
 
-/* More noticeable app entrance */
-.block-container {
-    animation: mx-enter .7s ease-out both;
+h1:hover, h2:hover, h3:hover, p:hover, label:hover,
+[data-testid="stCaptionContainer"]:hover,
+h1:active, h2:active, h3:active, p:active, label:active,
+[data-testid="stCaptionContainer"]:active {
+    transform: translateY(-3px);
+    color: #dce5f6;
+    text-shadow: 0 4px 14px rgba(0, 0, 0, .25);
 }
-@keyframes mx-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){.block-container,[data-testid="stAlert"]{animation:none!important;transition:none!important}}
+
+/* Keep motion subtle for users who request reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .stApp { animation: none; }
+    [data-testid="stAlert"],
+    h1, h2, h3, p, label,
+    [data-testid="stCaptionContainer"] {
+        transition: none;
+    }
+}
 </style>
 """, unsafe_allow_html=True)
 
