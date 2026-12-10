@@ -41,37 +41,14 @@ p,[data-testid="stCaptionContainer"]{color:var(--muted)}
 input,textarea,[data-baseweb="select"]>div{background-color:#18223a!important;color:#f5f7ff!important;border-color:#3a4868!important}
 ./* FIX: MaintenX logo and title visibility */
 .mx-brand {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
-
     width: 100%;
-    max-width: 100%;
-    min-width: 0;
-
-    padding: 12px 5px;
     box-sizing: border-box;
-
-    font-size: clamp(18px, 2vw, 23px);
+    overflow: visible;
+    white-space: nowrap;
+    font-size: 10px;
     font-weight: 800;
     letter-spacing: 1px;
-
-    white-space: nowrap;
-    overflow: visible;
-    text-overflow: clip;
-}
-
-/* Prevent sidebar content from clipping */
-[data-testid="stSidebar"] {
-    min-width: 280px;
-}
-
-/* Make the branding area responsive */
-[data-testid="stSidebar"] .mx-brand {
-    width: 100%;
-    overflow: visible;
-    white-space: nowrap;
+    color: #fff;
 }.mx-brand span{color:#8e98ff}
 .mx-hero{padding:1.35rem 1.55rem;margin:.25rem 0 1.25rem;border:1px solid #334466;border-radius:16px;background:linear-gradient(110deg,#202c4a,#17213a 75%)}
 .mx-hero h2{color:#fff;margin:0 0 .35rem;font-size:1.65rem}.mx-hero p{margin:0;color:#aab8d2}
