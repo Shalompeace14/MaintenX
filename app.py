@@ -286,7 +286,10 @@ if page == "Dashboard":
                 st.plotly_chart(fig, use_container_width=True)
 
         st.subheader("Recent maintenance activity")
-        st.dataframe(records.head(8), hide_index=True, use_container_width=True) if not records.empty else st.caption("No work orders have been recorded yet.")
+        if records.empty:
+            st.caption("No work orders have been recorded yet.")
+        else:
+            st.dataframe(records.head(8), hide_index=True, use_container_width=True)
 
 elif page == "Equipment":
     st.caption("Equipment register · Add assets, update their details, or remove records.")
