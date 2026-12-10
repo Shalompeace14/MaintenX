@@ -39,7 +39,7 @@ p,[data-testid="stCaptionContainer"]{color:var(--muted)}
 .stButton>button,.stDownloadButton>button,[data-testid="stFormSubmitButton"]>button{background:#252f4c;color:#f5f7ff;border:1px solid #394767;border-radius:9px;font-weight:650}
 .stButton>button[kind="primary"],[data-testid="stFormSubmitButton"]>button[kind="primary"]{background:var(--blue);border-color:var(--blue);color:white}
 input,textarea,[data-baseweb="select"]>div{background-color:#18223a!important;color:#f5f7ff!important;border-color:#3a4868!important}
-./* FIX: MaintenX logo and title visibility */
+/* FIX: MaintenX logo and title visibility */
 .mx-brand {
     display: flex;
     align-items: center;
