@@ -177,6 +177,22 @@ p:hover,
     transform: translateY(-1px);
 }
 
+/* Alert bubble touch and hover effect */
+[data-testid="stAlert"] {
+    border-radius: 12px;
+    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+
+[data-testid="stAlert"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(102, 117, 255, .22);
+}
+
+[data-testid="stAlert"]:active {
+    transform: scale(.98);
+    filter: brightness(1.1);
+}
+
 /* Respect reduced-motion preferences */
 @media (prefers-reduced-motion: reduce) {
     .mx-typed,
