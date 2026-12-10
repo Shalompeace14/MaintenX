@@ -41,11 +41,14 @@ p,[data-testid="stCaptionContainer"]{color:var(--muted)}
 input,textarea,[data-baseweb="select"]>div{background-color:#18223a!important;color:#f5f7ff!important;border-color:#3a4868!important}
 ./* FIX: MaintenX logo and title visibility */
 .mx-brand {
+    display: flex;
+    align-items: center;
     width: 100%;
     box-sizing: border-box;
-    overflow: visible;
     white-space: nowrap;
-    font-size: 10px;
+    overflow: visible;
+    font-size: 20px;
+    line-height: 1.25;
     font-weight: 800;
     letter-spacing: 1px;
     color: #fff;
