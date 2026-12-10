@@ -166,8 +166,19 @@ p:hover,
     button,
     .stMarkdown,
     [data-testid="stDataFrame"] {
-        animation: none;
+        animation: mx-reduced-reveal 0.18s ease-out both;
         clip-path: none;
+    }
+}
+
+@keyframes mx-reduced-reveal {
+    from {
+        opacity: 0;
+        transform: translateY(2px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
     }
 } </style>
 """, unsafe_allow_html=True)
