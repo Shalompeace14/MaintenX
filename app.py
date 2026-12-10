@@ -43,15 +43,22 @@ input,textarea,[data-baseweb="select"]>div{background-color:#18223a!important;co
 .mx-brand {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
+    gap: 7px;
     width: 100%;
+    min-height: 44px;
+    padding: 8px 0;
+    margin: 0;
     box-sizing: border-box;
-    white-space: nowrap;
     overflow: visible;
+    clip-path: none !important;
+    white-space: nowrap;
     font-size: 20px;
-    line-height: 1.25;
+    line-height: 1.4;
     font-weight: 800;
     letter-spacing: 1px;
     color: #fff;
+    animation: none !important;
 }.mx-brand span{color:#8e98ff}
 .mx-hero{padding:1.35rem 1.55rem;margin:.25rem 0 1.25rem;border:1px solid #334466;border-radius:16px;background:linear-gradient(110deg,#202c4a,#17213a 75%)}
 .mx-hero h2{color:#fff;margin:0 0 .35rem;font-size:1.65rem}.mx-hero p{margin:0;color:#aab8d2}
